@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MUZAHID TELECOM</title><meta name="theme-color" content="#0A8FD6">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f3f6fa;color:#1a1a1a}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff;padding-bottom:70px}
+.hd{background:#0A8FD6;color:#fff;padding:16px}.hd b{font-size:18px}
+.bal{display:flex;justify-content:space-between;background:#fff;color:#0C447C;border-radius:12px;padding:12px;margin-top:12px}.bal small{display:block;color:#5E5E5E;font-size:12px}.bal strong{font-size:20px}
+.c{padding:14px}.card{border:1px solid #e3e8ee;border-radius:12px;padding:12px;margin-bottom:10px}
+input,select{width:100%;padding:11px;border:1px solid #cfd6de;border-radius:8px;margin:5px 0 10px;font-size:15px}
+button{background:#0A8FD6;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px}button.g{background:#e6f1fb;color:#0C447C}button.r{background:#fcebeb;color:#a32d2d}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#fff;border-top:1px solid #e3e8ee}
+.nav div{flex:1;text-align:center;padding:12px 0;font-size:12px;color:#666}.nav .on{color:#0A8FD6;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.s{font-size:12px;color:#666}
+.b{font-size:11px;padding:3px 8px;border-radius:6px}.pending{background:#faeeda;color:#633806}.success{background:#eaf3de;color:#27500a}.rejected{background:#fcebeb;color:#791f1f}
+.ban{background:#0C447C;color:#fff;border-radius:14px;padding:16px;min-height:90px;background-size:cover;background-position:center}.ban span{background:#FAC775;color:#412402;font-size:10px;padding:2px 7px;border-radius:6px}
+h3{margin:14px 0 8px;font-size:15px}
+</style></head><body><div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://uxpekqhuhznhknqbdiat.supabase.co', SUPABASE_KEY='sb_publishable_rIyXmUGdSrsZgmGQRevz6w_NBdzY_Iz', PAY={bsend:{l:'bKash Send Money',n:'01318397929',h:'bKash অ্যাপের "Send Money" দিয়ে'},nsend:{l:'Nagad Send Money',n:'01318397929',h:'Nagad অ্যাপের "Send Money" দিয়ে'},bpay:{l:'bKash Payment (মার্চেন্ট)',n:'01323017501',h:'bKash অ্যাপের "Payment" অপশন দিয়ে'}};
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const OPS={gp:'গ্রামীণফোন',robi:'রবি',banglalink:'বাংলালিংক',airtel:'এয়ারটেল',teletalk:'টেলিটক'};
+const ST={pending:'অপেক্ষমাণ',success:'সফল',rejected:'বাতিল'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tk=n=>'৳ '+Number(n).toLocaleString('bn-BD');
+const bd=s=>`<span class="b ${esc(s)}">${ST[s]||esc(s)}</span>`;
+const opSel=id=>`<select id="${id}">${Object.entries(OPS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`;
+const v=id=>document.getElementById(id).value;
+let me,tab='home',timer;const app=document.getElementById('app');
+async function call(fn,a){const{error}=await sb.rpc(fn,a);if(error){alert(/check|wallet/.test(error.message)?'ব্যালেন্স যথেষ্ট নয়':error.message);return false}return true}
+async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return authView();await load()}
+async function load(){const{data:{user}}=await sb.auth.getUser();const{data}=await sb.from('profiles').select('*').eq('id',user.id).single();me=data;go(tab)}
+function authView(){app.innerHTML=`<div class="hd"><b>MUZAHID TELECOM</b></div><div class="c"><h3>লগইন / নতুন অ্যাকাউন্ট</h3>মোবাইল নম্বর<input id="ph" type="tel" placeholder="01XXXXXXXXX">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input id="pw" type="password"><button onclick="login()">লগইন</button> <button class="g" onclick="reg()">নতুন অ্যাকাউন্ট</button></div>`}
+const em=()=>v('ph').trim()+'@muzahid.app';
+function okPh(){if(!/^01[3-9]\d{8}$/.test(v('ph').trim())){alert('সঠিক মোবাইল নম্বর দিন');return false}return true}
+async function login(){if(!okPh())return;const{error}=await sb.auth.signInWithPassword({email:em(),password:v('pw')});if(error)return alert('নম্বর বা পাসওয়ার্ড ভুল');load()}
+async function reg(){if(!okPh())return;const{error}=await sb.auth.signUp({email:em(),password:v('pw'),options:{data:{phone:v('ph').trim()}}});if(error)return alert(error.message);login()}
+async function out(){await sb.auth.signOut();authView()}
+function go(t){tab=t;clearInterval(timer);const tabs=[['home','হোম'],['recharge','রিচার্জ'],['drive','ড্রাইভ'],['wallet','ওয়ালেট']];if(me.is_admin)tabs.push(['admin','অ্যাডমিন']);
+app.innerHTML=`<div class="hd"><div class="row"><b>MUZAHID TELECOM</b><span class="s" style="color:#fff" onclick="out()">লগআউট</span></div><div class="bal"><div><small>ওয়ালেট</small><strong>${tk(me.wallet)}</strong></div><div style="text-align:right"><small>কমিশন</small><strong>${tk(me.commission)}</strong></div></div></div><div class="c" id="v">লোড হচ্ছে…</div><div class="nav">${tabs.map(([k,n])=>`<div class="${k==t?'on':''}" onclick="go('${k}')">${n}</div>`).join('')}</div>`;
+({home,recharge,drive,wallet,admin})[t]()}
+async function refresh(){const{data}=await sb.from('profiles').select('*').eq('id',me.id).single();me=data;go(tab)}
+async function home(){const[{data:bn},{data:tx}]=await Promise.all([sb.from('banners').select('*').eq('active',true).order('sort'),sb.from('wallet_tx').select('*').order('id',{ascending:false}).limit(6)]);
+let h='';if(bn&&bn.length){h+=`<div class="ban" id="bn"></div>`}
+h+=`<h3>সাম্প্রতিক লেনদেন</h3>`+(tx||[]).map(t=>`<div class="row card"><div>${esc(t.note||t.type)}<div class="s">${new Date(t.created_at).toLocaleString('bn-BD')}</div></div><b style="color:${t.direction=='credit'?'#3b6d11':'#a32d2d'}">${t.direction=='credit'?'+':'-'}${tk(t.amount)}</b></div>`).join('')||'<p class="s">এখনো কোনো লেনদেন নেই</p>';
+v_(h);if(bn&&bn.length){let i=0;const show=()=>{const b=bn[i%bn.length],e=document.getElementById('bn');if(!e)return;e.style.backgroundImage=b.image_url?`url("${encodeURI(b.image_url)}")`:'';e.innerHTML=(b.kind=='sponsored'?'<span>স্পনসর্ড</span>':'')+`<h3 style="color:#fff">${esc(b.title)}</h3>`;e.onclick=()=>{if(/^https?:\/\//.test(b.link_url||''))window.open(b.link_url,'_blank')};i++};show();timer=setInterval(show,4000)}}
+const v_=h=>{const e=document.getElementById('v');if(e)e.innerHTML=h};
+async function recharge(){const{data}=await sb.from('recharges').select('*').order('id',{ascending:false}).limit(10);
+v_(`<h3>মোবাইল রিচার্জ</h3>অপারেটর${opSel('op')}নম্বর<input id="no" type="tel" placeholder="01XXXXXXXXX">টাকা<input id="am" type="number" min="10" max="5000"><button onclick="doRech()">রিচার্জ করুন</button><h3>আপনার রিচার্জ</h3>`+(data||[]).map(r=>`<div class="row card"><div>${esc(r.number)} · ${tk(r.amount)}<div class="s">${OPS[r.operator]||''} · কমিশন ${tk(r.commission)}</div></div>${bd(r.status)}</div>`).join(''))}
+async function doRech(){if(await call('request_recharge',{op:v('op'),num:v('no').trim(),amt:+v('am')})){alert('অনুরোধ পাঠানো হয়েছে');refresh()}}
+async function drive(){const{data}=await sb.from('packages').select('*').eq('active',true).order('price');
+v_(`<h3>ড্রাইভ অফার</h3>যে নম্বরে নেবেন<input id="dn" type="tel" placeholder="01XXXXXXXXX">`+(data||[]).map(p=>`<div class="card"><div class="row"><b>${esc(p.title)}</b>${p.cashback_percent>0||p.cashback_amount>0?`<span class="b" style="background:#e6f1fb;color:#0c447c">ক্যাশব্যাক ${p.cashback_percent>0?p.cashback_percent+'%':tk(p.cashback_amount)}</span>`:''}</div><div class="s">${OPS[p.operator]||''} · ${p.validity_days} দিন ${p.bonus_text?'· '+esc(p.bonus_text):''}</div><div class="row" style="margin-top:8px"><b style="color:#185fa5;font-size:18px">${tk(p.price)}</b><button onclick="buy(${p.id})">কিনুন</button></div></div>`).join(''))}
+async function buy(id){if(await call('buy_package',{pid:id,num:v('dn').trim()})){alert('অর্ডার পাঠানো হয়েছে');refresh()}}
+async function wallet(){const{data}=await sb.from('deposits').select('*').order('id',{ascending:false}).limit(8);
+v_(`<h3>ডিপোজিট</h3><div class="card s" id="pi">${payTxt('bsend')}</div>মাধ্যম<select id="dm" onchange="payInfo()"><option value="bsend">bKash Send Money</option><option value="nsend">Nagad Send Money</option><option value="bpay">bKash Payment (মার্চেন্ট)</option></select>টাকা<input id="da" type="number" min="10">TrxID<input id="dt"><button onclick="dep()">ডিপোজিট জমা দিন</button><h3>আপনার ডিপোজিট</h3>`+(data||[]).map(d=>`<div class="row card"><div>${tk(d.amount)} · ${esc(PAY[d.method]?.l||d.method)}<div class="s">${esc(d.trx_id)}</div></div>${bd(d.status)}</div>`).join('')+`<h3>কমিশন উইথড্র</h3><p class="s">টেস্ট সংস্করণে উইথড্র অ্যাডমিনকে জানিয়ে ম্যানুয়ালি হবে।</p>`)}
+const payTxt=k=>`${PAY[k].h} <b>${PAY[k].n}</b> নম্বরে টাকা পাঠান, তারপর নিচে TrxID দিন। অ্যাডমিন যাচাই করলে ব্যালেন্সে যোগ হবে।`;
+function payInfo(){document.getElementById('pi').innerHTML=payTxt(v('dm'))}
+async function dep(){if(await call('request_deposit',{amt:+v('da'),m:v('dm'),trx:v('dt')})){alert('জমা হয়েছে, অ্যাডমিনের অপেক্ষায়');go('wallet')}}
+async function admin(){const[d,r,o,rt,pk,bn]=await Promise.all([sb.from('deposits').select('*,profiles(phone)').eq('status','pending'),sb.from('recharges').select('*,profiles(phone)').eq('status','pending'),sb.from('orders').select('*,profiles(phone),packages(title)').eq('status','pending'),sb.from('rates').select('*'),sb.from('packages').select('*').order('id'),sb.from('banners').select('*').order('sort')]);
+const item=(k,x,t)=>`<div class="card"><div>${t}</div><div class="s">${esc(x.profiles?.phone)}</div><div style="margin-top:8px"><button onclick="dec('${k}',${x.id},true)">Approve</button> <button class="r" onclick="dec('${k}',${x.id},false)">Reject</button></div></div>`;
+v_(`<h3>ডিপোজিট (${d.data.length})</h3>`+d.data.map(x=>item('deposit',x,`${tk(x.amount)} · ${esc(PAY[x.method]?.l||x.method)} · ${esc(x.trx_id)}`)).join('')+`<h3>রিচার্জ (${r.data.length})</h3>`+r.data.map(x=>item('recharge',x,`${esc(x.number)} · ${OPS[x.operator]} · ${tk(x.amount)}`)).join('')+`<h3>ড্রাইভ অর্ডার (${o.data.length})</h3>`+o.data.map(x=>item('order',x,`${esc(x.number)} · ${esc(x.packages?.title)} · ${tk(x.price)}`)).join('')+
+`<h3>কমিশন রেট (%)</h3>`+rt.data.map(x=>`<div class="row"><span>${OPS[x.operator]}</span><input style="width:90px" type="number" step="0.1" value="${x.percent}" onchange="setRate('${x.operator}',this.value)"></div>`).join('')+
+`<h3>নতুন ড্রাইভ প্যাকেজ</h3>${opSel('po')}<select id="pk"><option value="internet">ইন্টারনেট</option><option value="minute">মিনিট</option><option value="combo">কম্বো</option></select><input id="pt" placeholder="নাম (যেমন ১০GB)"><input id="pp" type="number" placeholder="দাম"><input id="pd" type="number" placeholder="MB (যেমন 10240)"><input id="pm" type="number" placeholder="মিনিট"><input id="pv" type="number" placeholder="মেয়াদ (দিন)" value="30"><input id="pb" placeholder="বোনাস লেখা"><input id="pc" type="number" placeholder="ক্যাশব্যাক %"><input id="pa" type="number" placeholder="ক্যাশব্যাক টাকা"><button onclick="addPk()">প্যাকেজ যোগ</button>`+pk.data.map(p=>`<div class="row card"><span>${esc(p.title)} · ${tk(p.price)}</span><button class="r" onclick="del('packages',${p.id})">মুছুন</button></div>`).join('')+
+`<h3>নতুন ব্যানার</h3><input id="bt" placeholder="শিরোনাম"><input id="bi" placeholder="ছবির লিংক (https://...)"><input id="bl" placeholder="ক্লিক করলে লিংক"><select id="bk"><option value="own">নিজের প্রচার</option><option value="sponsored">স্পনসর্ড (অন্যের বিজ্ঞাপন)</option></select><button onclick="addBn()">ব্যানার যোগ</button>`+bn.data.map(b=>`<div class="row card"><span>${esc(b.title)}</span><button class="r" onclick="del('banners',${b.id})">মুছুন</button></div>`).join(''))}
+async function dec(k,id,ok){if(await call('admin_decide',{kind:k,rid:id,ok}))go('admin')}
+async function setRate(o,p){await sb.from('rates').upsert({operator:o,percent:+p})}
+async function addPk(){const{error}=await sb.from('packages').insert({operator:v('po'),kind:v('pk'),title:v('pt'),price:+v('pp'),data_mb:+v('pd')||0,minutes:+v('pm')||0,validity_days:+v('pv')||30,bonus_text:v('pb'),cashback_percent:+v('pc')||0,cashback_amount:+v('pa')||0});if(error)alert(error.message);else go('admin')}
+async function addBn(){const{error}=await sb.from('banners').insert({title:v('bt'),image_url:v('bi'),link_url:v('bl'),kind:v('bk')});if(error)alert(error.message);else go('admin')}
+async function del(t,id){if(confirm('মুছে ফেলবেন?')){await sb.from(t).delete().eq('id',id);go('admin')}}
+boot();
+</script></body></html>
